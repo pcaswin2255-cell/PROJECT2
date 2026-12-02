@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wound Analysis System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+            margin-bottom: 20px;
+        }
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ecff;
+        }
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        .upload-text {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .upload-text strong {
+            color: #333;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .results {
+            display: none;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #eee;
+        }
+        .results.show {
+            display: block;
+        }
+        .result-item {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        .result-label {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .result-value {
+            color: #333;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .image-preview {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            max-height: 300px;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .error {
+            background: #ffe8e8;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            border-left: 4px solid #c33;
+            display: none;
+        }
+        .error.show {
+            display: block;
+        }
+        .error.success {
+            background: #e8ffe8;
+            color: #2d862d;
+            border-left: 4px solid #2d862d;
+        }
+        nav {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        nav a {
+            color: #667eea;
+            text-decoration: none;
+            margin: 0 15px;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+        nav a:hover {
+            color: #764ba2;
+        }
+        .medicine-info-box {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .medicine-info-box h3 {
+            color: #e65100;
+            margin-bottom: 10px;
+        }
+        .medicine-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .medicine-card.detailed {
+            background: #fff9f0;
+            border: 2px solid #ffb74d;
+            border-radius: 10px;
+            padding: 15px;
+            transition: all 0.3s ease;
+        }
+        .medicine-card.detailed:hover {
+            border-color: #ff6f00;
+            box-shadow: 0 4px 12px rgba(255, 111, 0, 0.2);
+        }
+        .medicine-header {
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ffb74d;
+        }
+        .medicine-name {
+            color: #ff6f00;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .medicine-type {
+            color: #ff9800;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        .medicine-details {
+            font-size: 13px;
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: white;
+            border-radius: 5px;
+        }
+        .detail-row.warning {
+            background: #ffe0b2;
+            color: #d84315;
+        }
+        .detail-key {
+            color: #ff6f00;
+            font-weight: 600;
+            margin-right: 10px;
+            min-width: 100px;
+        }
+        .detail-value {
+            color: #555;
+            text-align: right;
+            flex: 1;
+        }
+        .effectiveness-badge {
+            background: #ff6f00;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+        .analgesics-section {
+            margin-top: 20px;
+        }
+        .treatment-info h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        .treatment-info p {
+            margin: 8px 0;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <a href="/">Home</a>
+            <a href="/about">About</a>
+            <a href="/medicines">Medicine Guide</a>
+        </nav>
+        
+        <h1>🏥 Wound Analysis System</h1>
+        <p class="subtitle">Upload a wound image for analysis</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📸</div>
+            <div class="upload-text">
+                <strong>Click to upload</strong> or drag and drop<br>
+                PNG, JPG or JPEG (max. 16MB)
+            </div>
+            <input type="file" id="fileInput" accept="image/*">
+        </div>
+        
+        <button class="btn" onclick="document.getElementById('fileInput').click()">Select Image</button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing image...</p>
+        </div>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="results" id="results">
+            <img id="preview" class="image-preview" alt="Preview">
+            <div class="result-item">
+                <div class="result-label">Wound Severity</div>
+                <div class="result-value" id="woundSeverity">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Healing Time Estimate</div>
+                <div class="result-value" id="healingTime">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Confidence Score</div>
+                <div class="result-value" id="confidence">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Wound Size</div>
+                <div class="result-value" id="size">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Color Analysis</div>
+                <div class="result-value" id="color">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Texture Analysis</div>
+                <div class="result-value" id="texture">-</div>
+            </div>
+            
+            <!-- Medicine Recommendations -->
+            <div class="medicine-recommendations" id="medicineRecommendations" style="margin-top: 30px; padding-top: 30px; border-top: 2px solid #eee;">
+                <h2 style="color: #667eea; margin-bottom: 20px;">💊 Personalized Medicine Recommendations</h2>
+                <div id="medicinesContainer"></div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <a href="/medicines" class="btn" style="background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%); text-decoration: none; display: inline-block;">📚 View Complete Medicine Guide</a>
+                <button class="btn" onclick="downloadReport()" style="background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%); margin-top: 10px;">📥 Download Report (PDF)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const results = document.getElementById('results');
+        
+        let currentAnalysisData = null;  // Store analysis data for report download
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                uploadFile();
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', uploadFile);
+
+        function uploadFile() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            loading.style.display = 'block';
+            error.classList.remove('show');
+            results.classList.remove('show');
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayResults(data);
+                }
+            })
+            .catch(err => {
+                loading.style.display = 'none';
+                showError('Network error: ' + err.message);
+            });
+        }
+
+        function displayResults(data) {
+            document.getElementById('preview').src = data.file_url;
+            document.getElementById('woundSeverity').textContent = data.wound_severity.charAt(0).toUpperCase() + data.wound_severity.slice(1);
+            document.getElementById('healingTime').textContent = data.healing_time + ' days';
+            document.getElementById('confidence').textContent = (data.confidence * 100).toFixed(1) + '%';
+            document.getElementById('size').textContent = data.features.size;
+            document.getElementById('color').textContent = data.features.color;
+            document.getElementById('texture').textContent = data.features.texture;
+            
+            // Store data for report generation
+            currentAnalysisData = {
+                healing_time: data.healing_time + ' days',
+                confidence: (data.confidence * 100).toFixed(1) + '%',
+                wound_severity: data.wound_severity,
+                features: data.features,
+                medicines: data.medicines
+            };
+            
+            // Display personalized medicine recommendations
+            if (data.medicines) {
+                displayMedicineRecommendations(data.medicines);
+            }
+            
+            results.classList.add('show');
+        }
+
+        function displayMedicineRecommendations(medicines) {
+            const container = document.getElementById('medicinesContainer');
+            let html = '';
+            
+            // Wound type info
+            html += `
+                <div class="medicine-info-box">
+                    <h3>Wound Assessment: ${medicines.wound_type}</h3>
+                    <p><strong>Severity Level:</strong> ${medicines.severity}</p>
+                    <p><strong>Description:</strong> ${medicines.description}</p>
+                    <p><strong>Pain Level:</strong> ${medicines.pain_level}</p>
+            `;
+            
+            if (medicines.recommendation) {
+                html += `<p style="color: #c33; font-weight: bold;">${medicines.recommendation}</p>`;
+            }
+            
+            html += '</div>';
+            
+            // Analgesic medications
+            html += '<div class="analgesics-section"><h3 style="color: #e74c3c; margin-top: 20px; margin-bottom: 15px;">🔴 Analgesic Pain Relief Options</h3>';
+            html += '<div class="medicine-cards-grid">';
+            
+            medicines.analgesics.forEach(med => {
+                html += `
+                    <div class="medicine-card detailed">
+                        <div class="medicine-header">
+                            <div class="medicine-name">${med.name}</div>
+                            <div class="medicine-type">${med.type}</div>
+                        </div>
+                        <div class="medicine-details">
+                            <div class="detail-row">
+                                <span class="detail-key">Dosage/Application:</span>
+                                <span class="detail-value">${med.dosage || med.application}</span>
+                            </div>
+                            ${med.frequency ? `
+                            <div class="detail-row">
+                                <span class="detail-key">Frequency:</span>
+                                <span class="detail-value">${med.frequency}</span>
+                            </div>
+                            ` : ''}
+                            ${med.max_daily ? `
+                            <div class="detail-row">
+                                <span class="detail-key">Max Daily Dose:</span>
+                                <span class="detail-value">${med.max_daily}</span>
+                            </div>
+                            ` : ''}
+                            <div class="detail-row">
+                                <span class="detail-key">Effectiveness:</span>
+                                <span class="detail-value effectiveness-badge">${med.effectiveness}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-key">Price Range:</span>
+                                <span class="detail-value">${med.price_range}</span>
+                            </div>
+                            ${med.side_effects ? `
+                            <div class="detail-row">
+                                <span class="detail-key">Side Effects:</span>
+                                <span class="detail-value">${med.side_effects}</span>
+                            </div>
+                            ` : ''}
+                            <div class="detail-row">
+                                <span class="detail-key">Best For:</span>
+                                <span class="detail-value">${med.best_for}</span>
+                            </div>
+                            ${med.warnings ? `
+                            <div class="detail-row warning">
+                                <span class="detail-key">⚠️ Warnings:</span>
+                                <span class="detail-value">${med.warnings}</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div></div>';
+            
+            // Additional treatment info
+            html += `
+                <div class="treatment-info" style="margin-top: 25px; background: #f0f8ff; padding: 15px; border-radius: 8px; border-left: 4px solid #667eea;">
+                    <h4>Additional Treatment Recommendations:</h4>
+                    <p><strong>Antibiotic:</strong> ${medicines.antibiotic}</p>
+                    <p><strong>Wound Care:</strong> ${medicines.wound_care}</p>
+                    <p><strong>Estimated Healing Duration:</strong> ${medicines.healing_duration}</p>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        function showError(message) {
+            error.textContent = message;
+            error.classList.add('show');
+        }
+
+        function downloadReport() {
+            if (!currentAnalysisData) {
+                showError('No analysis data available. Please upload and analyze an image first.');
+                return;
+            }
+
+            console.log('Starting report download with data:', currentAnalysisData);
+            loading.style.display = 'block';
+            error.classList.remove('show');
+
+            fetch('/generate-report', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(currentAnalysisData)
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+                
+                if (!response.ok) {
+                    return response.json().then(data => {
+                        console.error('Error response:', data);
+                        throw new Error(data.error || `HTTP ${response.status}: Failed to generate report`);
+                    }).catch(e => {
+                        console.error('Parse error:', e);
+                        throw new Error(`HTTP ${response.status}: Failed to generate report`);
+                    });
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                console.log('Blob received, size:', blob.size);
+                
+                if (blob.size === 0) {
+                    throw new Error('PDF file is empty');
+                }
+                
+                // Create download link
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `wound_analysis_report_${new Date().getTime()}.pdf`;
+                console.log('Triggering download for:', a.download);
+                document.body.appendChild(a);
+                a.click();
+                
+                // Cleanup
+                setTimeout(() => {
+                    window.URL.revokeObjectURL(url);
+                    if (a.parentNode) {
+                        document.body.removeChild(a);
+                    }
+                }, 100);
+                
+                loading.style.display = 'none';
+                
+                // Show success message
+                error.textContent = '✓ Report downloaded successfully!';
+                error.classList.add('show');
+                error.classList.add('success');
+                setTimeout(() => {
+                    error.classList.remove('show');
+                    error.classList.remove('success');
+                }, 3000);
+            })
+            .catch(err => {
+                console.error('Download error:', err);
+                showError(`Report download failed: ${err.message}`);
+                loading.style.display = 'none';
+            });
+        }
+    </script>
+</body>
+</html>
